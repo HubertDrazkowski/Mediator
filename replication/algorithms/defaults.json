@@ -1,0 +1,166 @@
+[
+  {
+    "id": "Tsallis-INF",
+    "method": "Tsallis-INF",
+    "c": 0.7,
+    "rho": 0.0,
+    "cutoff": 32.653061224489804,
+    "cutoff_rule": "scaled",
+    "alpha": 0.6666666666666666,
+    "label": "Tsallis-INF",
+    "backend": "calibrated_tsallis",
+    "estimator": "rv",
+    "parameter_provenance": "Fixed paper configuration; no per-instance retuning."
+  },
+  {
+    "id": "CTsallis-Action",
+    "method": "CTsallis-Action",
+    "c": 0.7,
+    "rho": 0.0,
+    "cutoff": 16.0,
+    "cutoff_rule": "fixed",
+    "alpha": 0.6666666666666666,
+    "label": "CTsallis-Action",
+    "backend": "calibrated_tsallis",
+    "estimator": "rv",
+    "parameter_provenance": "Fixed paper configuration; no per-instance retuning."
+  },
+  {
+    "id": "CTsallis-Context",
+    "method": "CTsallis-Context",
+    "c": 0.7,
+    "rho": 0.0,
+    "cutoff": 16.0,
+    "cutoff_rule": "fixed",
+    "alpha": 0.6666666666666666,
+    "label": "CTsallis-Mediator",
+    "backend": "calibrated_tsallis",
+    "estimator": "rv",
+    "parameter_provenance": "Fixed paper configuration; no per-instance retuning."
+  },
+  {
+    "id": "smooth_0.0001",
+    "method": "CTsallis-INF",
+    "c": 0.7,
+    "tau": 0.0001,
+    "backend": "smooth",
+    "estimator": "rv",
+    "engine": "auto",
+    "parameter_provenance": "Paper Smooth-Min configuration with all action labels.",
+    "label": "CTsallis-INF RV τ=0.0001"
+  },
+  {
+    "id": "smooth_0.1",
+    "method": "CTsallis-INF",
+    "c": 0.7,
+    "tau": 0.1,
+    "backend": "smooth",
+    "estimator": "rv",
+    "engine": "auto",
+    "parameter_provenance": "Paper Smooth-Min configuration with all action labels.",
+    "label": "CTsallis-INF RV τ=0.1"
+  },
+  {
+    "id": "frv_0.0001",
+    "method": "CTsallis-INF",
+    "c": 0.7,
+    "tau": 0.0001,
+    "backend": "smooth",
+    "estimator": "frv",
+    "engine": "auto",
+    "parameter_provenance": "Paper Smooth-Min configuration with all action labels.",
+    "label": "CTsallis-INF FRV τ=0.0001"
+  },
+  {
+    "id": "frv_0.1",
+    "method": "CTsallis-INF",
+    "c": 0.7,
+    "tau": 0.1,
+    "backend": "smooth",
+    "estimator": "frv",
+    "engine": "auto",
+    "parameter_provenance": "Paper Smooth-Min configuration with all action labels.",
+    "label": "CTsallis-INF FRV τ=0.1"
+  },
+  {
+    "id": "Ito",
+    "method": "SPM",
+    "backend": "spm",
+    "engine": "auto",
+    "estimator": "iw",
+    "source": "https://proceedings.mlr.press/v247/ito24a/ito24a.pdf#page=41",
+    "parameter_provenance": "Ito et al. (2024), Eq. (150), Appendix D.7. Both initialization bounds at equality.",
+    "label": "SPM"
+  },
+  {
+    "id": "EXP4MF",
+    "method": "EXP4MF",
+    "label": "EXP",
+    "backend": "published",
+    "options": {
+      "schedule": "bobw"
+    },
+    "parameter_provenance": "Fixed paper configuration; no per-instance retuning.",
+    "source": "https://arxiv.org/html/2402.10282v1#S4"
+  },
+  {
+    "id": "EXP4MF-RV",
+    "method": "EXP4MF-RV",
+    "label": "EXP-RV",
+    "backend": "experimental_exp4mf_rv",
+    "options": {
+      "schedule": "bobw",
+      "rv_cutoff": 16.0
+    },
+    "parameter_provenance": "Fixed paper configuration; no per-instance retuning.",
+    "source": "https://arxiv.org/html/2402.10282v1#S4",
+    "estimator": "rv",
+    "cutoff": 16.0,
+    "baseline_amplitude": 0.5,
+    "cutoff_rule": "fixed",
+    "published_guarantee_applies": false
+  },
+  {
+    "id": "PECUCB",
+    "method": "PE-CUCB",
+    "label": "PE",
+    "backend": "published",
+    "options": {
+      "play_order": "random",
+      "design_tolerance": 1e-08,
+      "design_max_iterations": 10000
+    },
+    "parameter_provenance": "Fixed paper configuration; no per-instance retuning.",
+    "source": "https://arxiv.org/html/2407.00950v1#alg2"
+  },
+  {
+    "id": "CUCB",
+    "method": "CUCB1",
+    "label": "CUCB",
+    "backend": "published",
+    "options": {},
+    "parameter_provenance": "Fixed paper configuration; no per-instance retuning.",
+    "source": "https://proceedings.mlr.press/v124/lu20a/lu20a.pdf#page=4"
+  },
+  {
+    "id": "CTS",
+    "method": "CTS",
+    "label": "CTS",
+    "backend": "published",
+    "options": {
+      "prior_alpha": 1.0,
+      "prior_beta": 1.0
+    },
+    "parameter_provenance": "Fixed paper configuration; no per-instance retuning.",
+    "source": "https://proceedings.mlr.press/v124/lu20a/lu20a.pdf#page=5"
+  },
+  {
+    "id": "CUCB2",
+    "method": "CUCB2",
+    "label": "CUCB2",
+    "backend": "published",
+    "options": {},
+    "parameter_provenance": "Fixed paper configuration; no per-instance retuning.",
+    "source": "https://arxiv.org/pdf/2012.07058#page=10"
+  }
+]
