@@ -58,7 +58,7 @@ The rows of `summary.csv` give method-level means, medians and sample counts by 
 
 ## Coefficient pilot
 
-The preliminary grid contains 0.7, 0.5, 1, 1.5 and 2, with one run per coefficient. The exact pilot seed and learner variant were not recorded. The [reconstruction](configs/pilot.json) uses the first stationary design (80 actions, 30 mediators), the default fractional RV estimator with τ = 0.0001, and the same seed 8201 at all five coefficients. Its output is separate from the archived evidence. The paper experiments fix c = 0.7 independently of the outcome of this reconstruction.
+The preliminary grid contains 0.7, 0.5, 1, 1.5 and 2, with one run per coefficient. The exact pilot seed and learner variant were not recorded. The [reconstruction](configs/pilot.json) uses the first stationary design (80 actions, 30 mediators), the default fractional RV estimator with τ = 0.0001, and the same seed at all five coefficients. Its output is separate from the archived evidence. The paper experiments fix c = 0.7 independently of the outcome of this reconstruction.
 
 ~~~sh
 python -m replication.build_native
