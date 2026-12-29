@@ -68,4 +68,5 @@ def write_csv(path, rows):
 
 def implementation_hashes():
     return {str(p.relative_to(ROOT)):digest(p)
-            for p in sorted((ROOT/'replication').rglob('*')) if p.suffix in ('.py','.json')}
+            for p in [*sorted((ROOT/'replication').rglob('*')), ROOT/'extended'/'online_mediator.cpp',
+                      ROOT/'extended'/'baselines.cpp'] if p.suffix in ('.py','.json','.cpp','.hpp')}

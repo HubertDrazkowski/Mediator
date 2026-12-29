@@ -40,7 +40,7 @@ class ContextFailureRefinement:
     def _refine(self,t,original_error):
         learner=self.learner
         costs=learner.M.T@learner.G
-        costs=(costs-costs.min())/learner._coefficient(t)
+        costs=learner._normalized_costs(costs, t)
         threshold=min(1e-6,learner.fast_gap_tolerance)
         seeds=[]
         variable=getattr(learner,'_p',None)

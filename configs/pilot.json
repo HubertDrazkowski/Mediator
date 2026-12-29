@@ -1,0 +1,7 @@
+{
+  "coefficients": [0.7, 0.5, 1, 1.5, 2],
+  "seed": 8201,
+  "dimensions": [80, 30],
+  "algorithm": "frv_0.0001",
+  "horizon": 30000
+}

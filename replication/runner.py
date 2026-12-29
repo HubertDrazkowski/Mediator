@@ -26,6 +26,7 @@ def prepare(config):
                                generate_random_paper,generate_random_switching)
     from .calibration import sample_calibration
     from .algorithms import applicability,Mechanism
+    from .algorithms.solvers.paper_steps import select
     output=safe_relative(config['output']);output.mkdir(parents=True,exist_ok=True)
     path=output/'manifest.json'
     if path.exists():
@@ -45,7 +46,7 @@ def prepare(config):
         generation={k:v for k,v in rc.items() if k not in ('switching_count','selection_seed','L0','gamma')}
         instances=generate_random_paper(horizon=config['horizon'],config=generation,
                                        joint_diagnostics=rc.get('joint_diagnostics',True))
-        instances+=generate_random_switching(instances,count=rc.get('switching_count',30),
+        instances+=generate_random_switching(instances,count=rc.get('switching_count',70),
                       selection_seed=rc.get('selection_seed',2026092401),horizon=config['horizon'],
                       L0=rc.get('L0',50),gamma=rc.get('gamma',1.6))
     elif config['experiment']=='transpose':
@@ -117,6 +118,7 @@ def prepare(config):
                         calibration_n=n,calibration_path=calibration_paths.get(n) if online else None,
                         prior_strength=config.get('prior_strength',1.),applicable=reason is None,
                         applicability_reason=reason)
+                    task['paper_solver']=select(config['experiment'],meta.get('mode'),meta.get('epsilon'),online,spec)
                     task['rng_scenario_id']=meta.get('rng_scenario_id',sid)
                     task['sampling']=meta.get('sampling','bernoulli_mediator')
                     if task['sampling']=='empirical_rows':task['dataset']=meta['dataset']
@@ -199,9 +201,14 @@ def run_one(task,output,save_full_trajectories=False,snapshot_interval=1000,limi
             paired=stable_seed('raw_realdata_v1',task['dataset'],task['seed'])
             learner_seed=stable_seed(task['dataset'],task['seed'],'learner')
         uniforms=np.random.default_rng(paired).random((T,2 if empirical else 3))
-        learner=instantiate(task['spec'],Mechanism(supplied,groups),T,
-                            np.random.default_rng(learner_seed),online=task['online'])
-        record['resolved_parameters']=resolved_parameters(task['spec'],learner)
+        if task.get('paper_solver') is not None:
+            from .algorithms.solvers.paper_steps import PaperStep
+            learner=PaperStep(task['paper_solver'],supplied)
+            record['resolved_parameters']={**task['spec'], **learner.diagnostics()}
+        else:
+            learner=instantiate(task['spec'],Mechanism(supplied,groups),T,
+                                np.random.default_rng(learner_seed),online=task['online'])
+            record['resolved_parameters']=resolved_parameters(task['spec'],learner)
         record['paired_rng_seed']=paired
         cdf=np.cumsum(M,axis=0);cdf[-1]=1.;phase=-1
         boundaries=set(map(int,starts))|{int(t)-1 for t in starts[1:]}

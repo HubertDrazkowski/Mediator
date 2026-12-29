@@ -42,7 +42,7 @@ def load_config(path):
 def selected_specs(config):
     from .algorithms import default_specs,DISPLAY_NAMES
     specs={s['id']:s for s in default_specs()}
-    aliases={v.replace('\n',' '):k for k,v in DISPLAY_NAMES.items()}
+    from .algorithms.names import ALIASES as aliases
     identifiers=[aliases.get(name,name) for name in config['algorithms']]
     if len(set(identifiers))!=len(identifiers):raise ValueError('Duplicate algorithms')
     if not identifiers:raise ValueError('Select at least one algorithm')
@@ -57,10 +57,16 @@ def selected_specs(config):
         if identifier not in specs:raise ValueError('Unknown algorithm: '+identifier)
         spec=deepcopy(specs[identifier])
         override=deepcopy(overrides.get(identifier,{}))
-        unknown=set(override)-{'c','rho','cutoff','cutoff_rule','alpha','options'}
+        unknown=set(override)-{'c','rho','cutoff','cutoff_rule','alpha','options','engine'}
         if unknown:raise ValueError('Unknown algorithm override fields: '+str(unknown))
         calibrated=spec['backend']=='calibrated_tsallis'
-        if calibrated:
+        if spec['backend'] in ('smooth','spm'):
+            allowed={'engine','c'} if spec['backend']=='smooth' else {'engine'}
+            if set(override)-allowed:
+                raise ValueError('Invalid override for '+identifier+': '+str(set(override)-allowed))
+            spec.update(override)
+        elif calibrated:
+            if 'engine' in override:raise ValueError('Engine applies only to Smooth-Min and SPM')
             if 'options' in override:raise ValueError('Use c/rho/alpha/cutoff for CTsallis; options are unused')
             native=identifier in ('Tsallis-INF','CTsallis-Action','CTsallis-Context')
             if native and 'alpha' in override:raise ValueError('Native standalone methods have no alpha term')
@@ -70,7 +76,7 @@ def selected_specs(config):
                 if spec['c']<=0:raise ValueError('c must be positive')
                 spec['cutoff']=16./spec['c']**2
         else:
-            if set(override)-{'options'}:raise ValueError('Baseline overrides belong under options (RW uses rv_cutoff)')
+            if set(override)-{'options'}:raise ValueError('Baseline overrides belong under options (EXP-RV uses rv_cutoff)')
             spec['options']={**spec.get('options',{}),**override.get('options',{})}
             if identifier=='EXP4MF-RV':spec['cutoff']=spec['options']['rv_cutoff']
         if override:spec['parameter_provenance']='Explicit configuration override; not the paper default'

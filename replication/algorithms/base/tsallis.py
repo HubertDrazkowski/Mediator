@@ -323,6 +323,9 @@ class _ConicCausal(_CausalBase):
     def _coefficient(self, t):
         return 4 * math.sqrt(t) / self.eta_scale
 
+    def _normalized_costs(self, costs, t):
+        return (costs - costs.min()) / self._coefficient(t)
+
     def _conic_dual_certificate(self, p):
         """Bound the objective gap using a cone-feasible dual and residual correction.
 
@@ -439,7 +442,7 @@ class _ConicCausal(_CausalBase):
                 value, gradient, weight = objective_gradient(p)
                 q = mat @ p
                 hessian = (1-weight)*self.context_bonus_scale*.5*(mat.T*q**-1.5) @ mat
-                hessian += np.diag(.5*weight*p**-1.5 + lam*p**(alpha-2))
+                hessian += np.diag(.5*weight*p**-1.5 + lam*alpha*p**(alpha-2))
                 scaling = 1/np.sqrt(np.diag(hessian))
                 try:
                     inverse = np.linalg.solve(hessian*scaling[:,None]*scaling[None,:],
@@ -491,7 +494,7 @@ class _ConicCausal(_CausalBase):
         def hessian(x):
             p = x[:n]
             if minimum:
-                return np.diag(np.r_[lam*p**(alpha-2), 0.]) if lam else np.zeros((size,size))
+                return np.diag(np.r_[lam*alpha*p**(alpha-2), 0.]) if lam else np.zeros((size,size))
             return .25*self.context_bonus_scale*(mat.T*(mat @ p)**-1.5) @ mat
 
         def branch_values(x):
@@ -607,7 +610,7 @@ class _ConicCausal(_CausalBase):
         import cvxpy as cp
 
         costs = self.M.T @ self.G
-        self._cost.value = (costs - costs.min()) / self._coefficient(t)
+        self._cost.value = self._normalized_costs(costs, t)
         tolerances = tuple(dict.fromkeys((self.solver_tolerance, *self.solver_retry_tolerances)))
         strategies = [(tolerance, None) for tolerance in tolerances]
         if self.solver_cold_retry:
@@ -629,7 +632,7 @@ class _ConicCausal(_CausalBase):
                     # Rebuild only the numerical optimization problem. G, the
                     # estimator, and every algorithm parameter stay unchanged.
                     self._build_problem()
-                    self._cost.value = (costs - costs.min()) / self._coefficient(t)
+                    self._cost.value = self._normalized_costs(costs, t)
                 with warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter("always", UserWarning)
                     self._problem.solve(solver="CLARABEL", warm_start=True,

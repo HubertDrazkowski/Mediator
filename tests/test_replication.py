@@ -70,23 +70,17 @@ class EnvironmentTests(unittest.TestCase):
 
 class SelectionTests(unittest.TestCase):
     def test_paper_selections_and_method_counts(self):
-        for experiment, methods in (('e1', 10), ('random', 10), ('online', 11)):
+        for experiment, methods in (('e1', 13), ('online', 14)):
             cfg = configuration.load_config('configs/' + experiment + '.json')
             specs = configuration.selected_specs(cfg)
             self.assertEqual(len(specs), methods)
             self.assertEqual(cfg['horizon'], 30000)
             self.assertEqual(cfg['checkpoints'], [5000, 30000])
             self.assertEqual('EXP4MF-RV' in {s['id'] for s in specs}, experiment == 'online')
-            if experiment != 'random':
-                self.assertEqual(cfg['seeds'], list(range(8201, 8231)))
-                self.assertEqual(cfg['dimensions'], [[80, 30], [30, 80], [60, 60]])
-                self.assertEqual(cfg['epsilons'], [.3])
-                self.assertEqual(set(cfg['modes']), {'stationary', 'baseline_switching', 'random_baseline_piecewise'} if experiment=='e1' else {'stationary','baseline_switching'})
-            else:
-                self.assertEqual(cfg['seeds'], [8201])
-                self.assertEqual(cfg['random']['n_graphs'], 50)
-                self.assertEqual(cfg['random']['extension_n_graphs'], 20)
-                self.assertEqual(cfg['random']['switching_count'], 30)
+            self.assertEqual(cfg['seeds'], list(range(8201, 8231)))
+            self.assertEqual(cfg['dimensions'], [[80, 30], [30, 80], [60, 60]])
+            self.assertEqual(cfg['epsilons'], [.3])
+            self.assertEqual(set(cfg['modes']), {'stationary', 'baseline_switching', 'random_baseline_piecewise'} if experiment=='e1' else {'stationary','baseline_switching'})
             if experiment == 'online':
                 self.assertEqual(cfg['initial_pairs'], [500, 2000])
 
@@ -100,8 +94,8 @@ class SelectionTests(unittest.TestCase):
         cfg['algorithms'] += ['CTsallis-Context']
         with self.assertRaises(ValueError):
             configuration.selected_specs(cfg)
-        cfg['algorithms'] = ['CTsallis-INF (no Hα)']
-        cfg['algorithm_overrides'] = {'CTsallis-Jensen-rho0': {'rho': .01}}
+        cfg['algorithms'] = ['CTsallis-Action']
+        cfg['algorithm_overrides'] = {'CTsallis-Action': {'rho': .01}}
         with self.assertRaises(ValueError):
             configuration.selected_specs(cfg)
 
@@ -158,7 +152,7 @@ class OnlineTests(unittest.TestCase):
     def test_online_model_refresh_preserves_past_action_estimates(self):
         M = np.array([[.8, .2], [.2, .8]])
         changed = np.array([[.3, .6], [.7, .4]])
-        for name in ('CTsallis-Action', 'CTsallis-Context', 'CTsallis-Jensen-selected', 'CTsallis-Jensen-rho0'):
+        for name in ('CTsallis-Action', 'CTsallis-Context'):
             with self.subTest(algorithm=name):
                 learner = algorithms.instantiate(name, M, 20, np.random.default_rng(3), online=True)
                 p = learner.probabilities(1)

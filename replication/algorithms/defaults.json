@@ -39,36 +39,63 @@
     "parameter_provenance": "Fixed paper configuration; no per-instance retuning."
   },
   {
-    "id": "CTsallis-Jensen-selected",
-    "method": "CTsallis-Jensen",
+    "id": "smooth_0.0001",
+    "method": "CTsallis-INF",
     "c": 0.7,
-    "rho": 0.015,
-    "cutoff": 16.0,
-    "cutoff_rule": "fixed",
-    "alpha": 0.6666666666666666,
-    "label": "CTsallis-INF",
-    "backend": "calibrated_tsallis",
+    "tau": 0.0001,
+    "backend": "smooth",
     "estimator": "rv",
-    "parameter_provenance": "Fixed paper configuration; no per-instance retuning."
+    "engine": "auto",
+    "parameter_provenance": "Paper Smooth-Min configuration with all action labels.",
+    "label": "CTsallis-INF RV τ=0.0001"
   },
   {
-    "id": "CTsallis-Jensen-rho0",
-    "method": "CTsallis-Jensen-rho0",
+    "id": "smooth_0.1",
+    "method": "CTsallis-INF",
     "c": 0.7,
-    "rho": 0.0,
-    "cutoff": 16.0,
-    "cutoff_rule": "fixed",
-    "alpha": 0.6666666666666666,
-    "label": "CTsallis-INF (no Hα)",
-    "backend": "calibrated_tsallis",
+    "tau": 0.1,
+    "backend": "smooth",
     "estimator": "rv",
-    "alpha_term_retained": false,
-    "parameter_provenance": "Fixed paper configuration; no per-instance retuning."
+    "engine": "auto",
+    "parameter_provenance": "Paper Smooth-Min configuration with all action labels.",
+    "label": "CTsallis-INF RV τ=0.1"
+  },
+  {
+    "id": "frv_0.0001",
+    "method": "CTsallis-INF",
+    "c": 0.7,
+    "tau": 0.0001,
+    "backend": "smooth",
+    "estimator": "frv",
+    "engine": "auto",
+    "parameter_provenance": "Paper Smooth-Min configuration with all action labels.",
+    "label": "CTsallis-INF FRV τ=0.0001"
+  },
+  {
+    "id": "frv_0.1",
+    "method": "CTsallis-INF",
+    "c": 0.7,
+    "tau": 0.1,
+    "backend": "smooth",
+    "estimator": "frv",
+    "engine": "auto",
+    "parameter_provenance": "Paper Smooth-Min configuration with all action labels.",
+    "label": "CTsallis-INF FRV τ=0.1"
+  },
+  {
+    "id": "Ito",
+    "method": "SPM",
+    "backend": "spm",
+    "engine": "auto",
+    "estimator": "iw",
+    "source": "https://proceedings.mlr.press/v247/ito24a/ito24a.pdf#page=41",
+    "parameter_provenance": "Ito et al. (2024), Eq. (150), Appendix D.7. Both initialization bounds at equality.",
+    "label": "SPM"
   },
   {
     "id": "EXP4MF",
     "method": "EXP4MF",
-    "label": "EXP4MF (IW)",
+    "label": "EXP",
     "backend": "published",
     "options": {
       "schedule": "bobw"
@@ -79,7 +106,7 @@
   {
     "id": "EXP4MF-RV",
     "method": "EXP4MF-RV",
-    "label": "EXP4MF (RW)",
+    "label": "EXP-RV",
     "backend": "experimental_exp4mf_rv",
     "options": {
       "schedule": "bobw",

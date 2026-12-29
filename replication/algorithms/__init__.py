@@ -6,7 +6,7 @@ update. The runner owns pair counts; algorithms receive only the fitted M.
 """
 from .mechanism import Mechanism
 from .names import DISPLAY_NAMES
-from . import registry
+from . import registry, smooth
 from .base import IncompatibleMechanismError, NumericalSolverError
 
 
@@ -25,7 +25,9 @@ def applicability(specification, M):
 def instantiate(specification, M, horizon, rng, online=False):
     specification = registry.resolve_spec(specification)
     mechanism = _mechanism(M)
-    if online:
+    if specification["id"] in smooth.IDS:
+        learner = smooth.Learner(specification, mechanism, horizon, online)
+    elif online:
         from . import online as core_online
         from . import online_baselines
         module = core_online if specification["id"] in core_online.ALGORITHM_IDS else online_baselines
@@ -38,6 +40,8 @@ def instantiate(specification, M, horizon, rng, online=False):
 
 def resolved_parameters(specification, learner, online=None):
     specification = registry.resolve_spec(specification)
+    if specification["id"] in smooth.IDS:
+        return learner.parameters()
     if online is None:
         online = getattr(learner, "_replication_online", False)
     if online:

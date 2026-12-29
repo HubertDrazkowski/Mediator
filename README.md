@@ -1,152 +1,86 @@
-# Causal Tsallis: paper replication
+# Causal bandits with mediator feedback
 
-Anonymous, standalone code for the experiments in the accompanying paper.
-This update includes the synthetic comparisons and the Project STAR benchmark.
-No datasets, saved results, author metadata, machine paths, or experiment history
-are distributed. Synthetic inputs are regenerated from declared seeds; STAR is
-obtained separately from its public source.
+This repository reproduces the experiments comparing Causal Tsallis-INF with classical and mediator-feedback bandit algorithms. It includes the simulation code, fixed designs, recorded regret observations, and scripts to generate the paper figures and tables.
 
-## Start in PyCharm
+## Reproduce the figures and tables offline
 
-1. Open this folder as the project. Use Python 3.12 with a virtual environment.
-2. Run `python -m pip install -r requirements.txt` in the project terminal.
-3. Open `run_experiments.py`. Set `EXPERIMENT` to one name from the table below.
-4. Edit that experiment's JSON file in `configs/` to select methods, seeds,
-   dimensions, horizon, parameters, workers, and relative output folder.
-5. Run `run_experiments.py`. Only that configuration runs.
+Use Python 3.12. Run the following from the repository root in an isolated Python environment.
 
-The paths are relative to this package, even if the terminal has another working
-directory. Set `SMOKE = True` for a separate 200-round installation check; smoke
-results are not paper results. Preparing STAR requires its source file first;
-see [STAR.md](STAR.md).
+~~~sh
+python reproduce.py verify
+python -m pip install numpy matplotlib
+python reproduce.py report
+~~~
 
-## Paper figures and configurations
+After installation this route requires no network access, compiler, R installation or individual student records. It computes the statistics from the recorded observations, checks the 45 entries of the online table and writes the figures and summaries to **`results/paper/reference/`**. Open `online-summary.csv`, `graph-comparisons.csv` and `appendix/appendix.txt` for the main numerical comparisons. Use `--no-plots` to skip the figure PDFs.
 
-| Config / `EXPERIMENT` | Design | Replicates | Horizon | Methods |
-|---|---|---|---|---|
-| `e1.json` / `e1` | Three dimension pairs; stationary, deterministic switching, random piecewise baseline | 30 per dimension and regime | 30,000 | 10 |
-| `transpose.json` / `transpose` | Complete-graph incidence, two orientations, n=8,12,16 | 30 per setting | 50,000 | 3 CTsallis variants |
-| `random.json` / `random` | Original 50 plus 20 additional stationary graphs; deterministic switching on a fixed subset of 30 | One trajectory per method and graph/regime | 30,000 | 10 |
-| `online.json` / `online` | E1 stationary/deterministic switching; true M, online Mhat initialized with 500 or 2,000 pairs | 30 per condition | 30,000 | 11 |
-| `star.json` / `star` | Empirical STAR, observed post-treatment mediator | Five paired seeds | 20,000 | 10 |
+## Run the learners from seeds
 
-Figures 2 and 3 come from `e1`: `E1_focus` selects A=80, Z=30 and stationary versus
-deterministic switching; `E1_all` includes three regimes and three cardinality
-pairs. The transpose plot is Figure 4, the stationary/switching random comparison
-is Figure 5, the online comparison is Figure 6, and STAR's log-scale plot is
-Figure 7. Additional outputs include an aggregate stationary random plot and a
-matched 30-versus-30 random comparison, so populations can be compared directly.
+For fresh simulations, use a C++17 compiler and Python development headers. On macOS the native code uses Accelerate. On Linux it uses CBLAS and LP64 BLAS/LAPACK with development headers. Use a NumPy wheel that includes the NumPy random and math libraries. STAR preparation additionally requires base R with `Rscript` on PATH. The simulation programs do not use GPUs.
 
-E1, random, and STAR use Tsallis-INF, CTsallis-Action, CTsallis-Mediator,
-CTsallis-INF, CTsallis-INF (no Hα), EXP4MF (IW), PE, CUCB, CTS, and CUCB2.
-The online figure retains its historical EXP4MF (RW) comparison as an eleventh
-method. Transpose uses only Action, Mediator, and INF. Removing a name from
-`algorithms` excludes it; no hyperparameter is retuned by the runner.
-CUCB2 receives N/A when its common-support assumption fails, with the graph
-and all other methods retained.
-The online configuration uses 30 runs per condition for all three
-dimension pairs: (80,30), (30,80), and (60,60), using seeds 8201–8230.
-
-## Run, resume, and replot
-
-```sh
-# Freeze the design, without running learners.
-python run_experiments.py --config configs/e1.json --action prepare
-
-# Choose ONE experiment to run. These are alternatives, not a sweep script.
-python run_experiments.py --config configs/e1.json --jobs 4
-python run_experiments.py --config configs/transpose.json --jobs 4
-python run_experiments.py --config configs/random.json --jobs 4
-python run_experiments.py --config configs/online.json --jobs 4
-python run_experiments.py --config configs/star.json --jobs 4
-
-# Regenerate figures from local results; no learners are run.
-python run_experiments.py --config configs/random.json --action plot
-
-# Short installation check or a bounded number of unfinished tasks.
-python run_experiments.py --config configs/transpose.json --smoke
-python run_experiments.py --config configs/e1.json --max-tasks 10
+~~~sh
+python -m pip install -r requirements.txt
+python reproduce.py smoke --jobs 2
 python -m pytest -q
-```
+~~~
 
-Repeat the same run command to resume an experiment. Completed, failed, and N/A
-cells are terminal and are never silently rerun. A stopped trajectory replays
-its saved seed and verifies its prefix before continuing. Numerical failures
-retain valid checkpoints and appear in CSVs; failed checkpoints are marked with
-an asterisk. No replacement runs or environment selection based on regret occur.
+The smoke run compiles the numerical code, exercises the pilot, the structured studies, both graph families and the appendix studies, and validates the output sizes. Main-study smoke trajectories use 200 rounds. The appendix uses one seed per setting and a short timing check. Add `--fetch-star` or `--source-rda path/to/STAR.rda` to include STAR. The default smoke run includes STAR if a verified local export already exists.
 
-Create a `STOP` file inside the chosen output folder to stop dispatching work;
-workers save their prefixes and stop at checks every 250 rounds. Remove that
-file deliberately to resume. A hard-killed process can leave `RUNNING.lock`;
-confirm that its workers have exited before deleting a stale lock. There is no
-background scheduler or automatic launch of other experiments.
+For the full set of simulations, run
 
-## Change parameters
+~~~sh
+python reproduce.py full --jobs 4 --fetch-star
+~~~
 
-Shared fields: `horizon`, `checkpoints`, `seeds`, `algorithms`, `jobs`, `output`,
-`save_full_trajectories`, and `policy_snapshot_interval`.
+This command downloads the public AER STAR dataset once, verifies its checksum before opening it with R and keeps the local export in `data/STAR.csv`. Use `--source-rda path/to/STAR.rda` for an offline copy. If the verified CSV already exists, omit both options. See [STAR preparation](STAR.md). No student records are distributed here.
 
-- E1/online: `dimensions` contains **[A,Z]** pairs. Choose one epsilon per config.
-  `modes` selects `stationary`, `baseline_switching`, and (E1 only)
-  `random_baseline_piecewise`. `e1` specifies gap, initial segment length, and
-  geometric growth. Random baseline draws are independent across trajectory
-  seeds and shared across methods and dimensions for a seed.
-- Transpose: `n_values`, `orientations`, `baseline`, `minimum_action_gap`, and
-  `environment_seed` in `transpose`.
-- Random: original `seed` and `n_graphs`, plus `extension_seed` and
-  `extension_n_graphs`, preserve the two separate samples. Setting the extension
-  size to zero omits it. Set `switching_count` to zero for stationary only.
-  `dimensions`, `densities`, `structures`, `kappas`, `lambdas`, and
-  `losses_per_graph` control generation; `selection_seed`, `L0`, and `gamma`
-  control the switching subset/schedule. Changing a batch size changes its
-  balanced assignments: a single 70-graph batch is not the paper's 50+20 sample.
-- Online: `initial_pairs` and total `prior_strength` per action. Initial actions
-  are uniform; mediators are drawn conditionally from true M, not uniformly
-  over the Cartesian product.
-- STAR: the relative `source_path` in `star`; source/cohort conventions are fixed
-  to the reported benchmark. See [STAR.md](STAR.md).
-- Plotting: `plot.checkpoint`, `font_size`, `show_headers`, and `formats`
-  (`png`, `pdf`, `svg`). The log-scale STAR plot keeps all positive values;
-  missing values are never represented as zero.
+The full run can take hours. Allow several GB of working space and limit jobs to available CPU cores. The driver sets each BLAS library to one thread. Use [the tested versions](requirements-tested.txt) for the numerical environment used in validation. The version ranges in [requirements.txt](requirements.txt) allow other compatible installations.
 
-Use a new `output`, e.g. `results/random_small`, when changing the scientific
-configuration. Frozen manifests reject parameter or implementation changes.
-Worker count and presentation choices can change. Algorithms are unchanged
-from the executed studies; their defaults, objectives, estimators, and numerical
-certificates are specified in [ALGORITHMS.md](ALGORITHMS.md).
+Fresh paper outputs go to **`results/paper/fresh/`**. The report computes statistics from the new endpoints. It compares them with the saved observations in `comparison-to-reference.csv`, including absolute errors and differences in medians. A change in floating-point arithmetic can change an action draw and the rest of that trajectory. The timing benchmark measures the local machine. The reference report preserves the originally measured times.
 
-Explicit overrides are accepted, for example:
+## Experiment map
 
-```json
-"algorithm_overrides": {
-  "CTsallis-INF": {"c": 0.7, "rho": 0.015, "cutoff": 16.0, "cutoff_rule": "fixed"}
-}
-```
+| Experiment | Design | Output in the paper results folder |
+| --- | --- | --- |
+| Stationary and switching losses | 80 actions, 30 mediators, 30 paired runs | `E_main.pdf` |
+| Three dimensions and three loss schedules | 30 paired runs per setting, 30,000 rounds | `E.pdf` |
+| Known random graphs | 70 stationary, 30 switching as in the main comparison | `R.pdf` |
+| Matched random graphs | Both schedules on the same 30 or 70 graphs | `R30.pdf`, `R70.pdf`, `graph-comparisons.csv` |
+| Adaptation | Both orientations of three complete graphs, 30 paired runs, 50,000 rounds | `A.pdf` |
+| Project STAR | Five paired runs, 20,000 rounds | `STAR_log.pdf` |
+| Online estimation | Six structured settings, two graph schedules, six complete-graph settings, STAR | `online-summary.csv`, `online-summary.tex` |
+| All methods under known and estimated mechanisms | Known, 500 initial pairs and 2,000 initial pairs | `M.pdf`, `R70-online.pdf`, `A-online-all.pdf`, `STAR-online.pdf` |
+| Fractional RV and additional paired runs | 1,000 two-action seeds and 500 additional structured seeds | `appendix/frv_summary.csv`, `appendix/confirmation_summary.csv` |
+| Channel capacity and optimal-action coverage | 30 and 20 paired seeds, respectively | `appendix/capacity_summary.csv`, `appendix/coverage_summary.csv` |
+| Regularization constants and computation | Analytic constants, paired timings and matched solver decisions | `appendix/constants_summary.csv`, `appendix/timing_summary.csv`, `appendix/accuracy_summary.csv` |
 
-Changing these values defines a new experiment. The fixed paper settings are
-c=0.7 for the CTsallis family, rho=0.015 and alpha=2/3 for INF, and cutoff16/t.
-The no-Hα ablation has rho=0. Action and Mediator have no stabilizer. Classical
-Tsallis-INF uses its separate action RV cutoff16/(0.7²t).
+The rows of `summary.csv` give method-level means, medians and sample counts by panel. Read [the analysis notes](analysis/README.md) for panel keys, algorithm names and the three graph comparisons. The online table is plain LaTeX using `booktabs`.
 
-## Generated outputs
+## Coefficient pilot
 
-```text
-results/<experiment>/
-  manifest.json          frozen parameters, source hashes, tasks, seed rules
-  instances/             generated mechanisms/schedules and evaluator diagnostics
-  calibration/           generated initial mechanism samples, online study only
-  raw/                   one atomic record per trajectory, including failures/N/A
-  estimates/             online count/model diagnostics
-  traces/                per-round arrays if save_full_trajectories=true
-  results.csv            checkpoints for every planned cell
-  summary.csv            per-setting means, medians, quartiles and sample counts
-  plotting_data.csv      exact values and status used in each panel
-  panel_summary.csv      per-panel availability and failure counts
-  plots/                 paper layouts in requested formats
-  REPORT.html            local figure gallery
-```
+The preliminary grid contains 0.7, 0.5, 1, 1.5 and 2, with one run per coefficient. The exact pilot seed and learner variant were not recorded. The [reconstruction](configs/pilot.json) uses the first stationary design (80 actions, 30 mediators), the default fractional RV estimator with τ = 0.0001, and the same seed 8201 at all five coefficients. Its output is separate from the archived evidence. The paper experiments fix c = 0.7 independently of the outcome of this reconstruction.
 
-These files are created locally when requested; they are not bundled.
-STAR input files are likewise ignored by Git. E1 and online are self-contained
-and therefore each compute their own true-M references if both are run.
-No saved results from an older package are silently imported into a new plan.
+~~~sh
+python -m replication.build_native
+python scripts/pilot.py
+~~~
+
+See `results/pilot/pilot.csv`. The columns include both sampled and policy pseudo-regret. Use `--seed`, `--algorithm` or `--coefficients` to change those choices. With a single trajectory per value the ordering can be sensitive to the seed.
+
+## Run individual studies or resume
+
+The following commands are the components of a full run. Prepare STAR before the combined extended run.
+
+~~~sh
+python -m replication.build_native
+python run_experiments.py --config configs/e1.json --jobs 4
+python run_experiments.py --config configs/online.json --jobs 4
+python extended/run.py --jobs 4 --compare
+python reproduce.py summarize
+python appendix/run.py full --jobs 4 --output results/paper/fresh/appendix
+~~~
+
+- The structured runner stores a plan in each of `results/e1/` and `results/online/`. It verifies input and implementation hashes on resume. Reissue the same command after an interruption. A local `STOP` file in the corresponding output folder requests a checkpoint. Remove that marker before resuming. Inspect `failures.csv` for failed tasks. Use a new working copy for a changed design.
+- The [extended runner](extended/README.md) supports individual graph families and STAR. Its per-trial checkpoints allow the combined command to reuse completed runs. The combined command produces `results/extended/all.csv`.
+- `summarize` uses complete fresh structured and extended results. It rejects missing or partial observations. Appendix simulations generate their summaries separately. See [appendix commands and estimands](appendix/README.md).
+- All run outputs, local cohort exports and compiled objects stay under ignored paths. The source checksums in `MANIFEST.sha256` cover the distributed files.

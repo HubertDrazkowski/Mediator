@@ -518,7 +518,7 @@ def generate_random_paper(horizon=30000, joint_diagnostics=True, config=None):
     return results
 
 
-def generate_random_switching(instances=None, count=30, selection_seed=2026092401,
+def generate_random_switching(instances=None, count=70, selection_seed=2026092401,
                               horizon=30000, L0=50, gamma=1.6):
     """Deterministic common-baseline switches on a declared hash-ranked subset.
 
@@ -572,16 +572,3 @@ def generate_random_switching(instances=None, count=30, selection_seed=202609240
 
 
 
-def paper_instances(experiment='e1', horizon=30000):
-    """Generate the six epsilon=.3 E1 settings or the original 50 random graphs.
-
-    Historical scenario IDs preserve the declared trajectory RNG namespace.
-    No datasets are bundled or loaded; all instances are generated from code.
-    """
-    horizon = _positive_integer(horizon, 'horizon')
-    if experiment == 'e1':
-        return [instance for A, Z in ((80, 30), (30, 80), (60, 60))
-                for instance in generate_e1(A, Z, .3, horizon)]
-    if experiment == 'random':
-        return generate_random(dict(horizon=horizon))
-    raise ValueError("experiment must be 'e1' or 'random'")

@@ -21,12 +21,14 @@ import numpy as np
 from .io import read_json, write_csv, write_json, stable_seed
 from .algorithms import DISPLAY_NAMES
 
-INF = 'CTsallis-Jensen-selected'
+INF = 'frv_0.0001'
 COLORS = dict(zip(
-    ['Tsallis-INF', 'CTsallis-Action', 'CTsallis-Context', INF,
-     'CTsallis-Jensen-rho0', 'EXP4MF', 'EXP4MF-RV', 'PECUCB', 'CUCB', 'CTS', 'CUCB2'],
-    ['#7e8897', '#2474b7', '#339578', '#d04671', '#9a78b7', '#e57b31',
+    ['Tsallis-INF', 'CTsallis-Action', 'CTsallis-Context', 'EXP4MF', 'EXP4MF-RV', 'PECUCB', 'CUCB', 'CTS', 'CUCB2'],
+    ['#7e8897', '#2474b7', '#339578', '#e57b31',
      '#9c4b12', '#d4a85f', '#a18a69', '#20a0b0', '#859552']))
+COLORS.update({'smooth_0.0001': '#7547B9', 'frv_0.0001': '#7547B9',
+               'smooth_0.1': '#DA542B', 'frv_0.1': '#DA542B', 'Ito': '#2F4D6B'})
+GUIDE = dict(color=COLORS[INF], alpha=.52, linestyle='--', linewidth=2.2, zorder=.8)
 MODE_NAMES = {'stationary': 'Stationary', 'baseline_switching': 'Deterministic switching',
               'deterministic_baseline_switching': 'Deterministic switching',
               'random_baseline_piecewise': 'Piecewise stationary', 'random_piecewise': 'Piecewise stationary'}
@@ -137,7 +139,7 @@ def export_results(output):
 def _label(method, rows, multiline=False):
     name = DISPLAY_NAMES.get(method, method).replace('\n', ' ')
     if multiline:
-        name = name.replace('CTsallis-', 'CTsallis-\n')
+        name = name.replace('CTsallis-', 'CTsallis-\n').replace(' τ=', '\nτ=')
     failed = any(r['algorithm'] == method and r['status'] == 'failed'
                  and not r['checkpoint_available'] for r in rows)
     return name + ('*' if failed else '')
@@ -154,8 +156,11 @@ def draw_box(ax, group, position, method, width, metric, tag, size=22, log=False
                          whiskerprops={'color': color, 'linewidth': 1.7},
                          capprops={'color': color, 'linewidth': 1.7})
         box['boxes'][0].set(facecolor=matplotlib.colors.to_rgba(color, .33), edgecolor=color, linewidth=2)
+        fractional = method.startswith('frv_')
+        if fractional:
+            box['boxes'][0].set_hatch('///')
         jitter = np.random.default_rng(stable_seed('plot_jitter', tag)).uniform(-width * .27, width * .27, len(positive))
-        ax.scatter(position + jitter, positive, s=28, color=color, alpha=.77,
+        ax.scatter(position + jitter, positive, marker='D' if fractional else 'o', s=28, color=color, alpha=.77,
                    edgecolor='white', linewidth=.4, zorder=4)
     else:
         note = 'N/A' if group and all(r['status'] == 'inapplicable' for r in group) else 'pending'
@@ -280,7 +285,7 @@ def plot_results(output, plot_options=None):
                                      plot_value=value, plotted=plotted, omission_reason=omission))
 
     def algorithm_panel(ax, selected, name, panel, panel_methods=None, normalized=False,
-                        dash=None, log=False, multiline=False, ylabel=True):
+                        dash='full', log=False, multiline=False, ylabel=True):
         selected_methods = panel_methods or methods
         metric = 'normalized_pseudo_regret' if normalized else 'cumulative_pseudo_regret'
         for pos, method in enumerate(selected_methods, 1):
@@ -288,12 +293,10 @@ def plot_results(output, plot_options=None):
             values = draw_box(ax, group, pos, method, .60, metric, (name, panel, method), size=size, log=log)
             if method == INF and values and dash:
                 median = float(np.median(values))
-                if dash == 'full':
-                    ax.axhline(median, xmin=0., xmax=1., color=COLORS[INF], linestyle='--', linewidth=2.5, zorder=3)
-                else:
-                    ax.hlines(median, .5, pos, color=COLORS[INF], linestyle='--', linewidth=2.5, zorder=3)
+                if not log or median > 0:
+                    ax.axhline(median, **GUIDE)
                 medians.append(dict(figure=name, panel=panel, algorithm=INF, median=median,
-                                    n=len(values), direction=dash, metric=metric))
+                                    n=len(values), direction='full', metric=metric))
         ax.set_xticks(range(1, len(selected_methods) + 1), [_label(m, selected, multiline) for m in selected_methods],
                       rotation=0 if multiline else 47, ha='center' if multiline else 'right', rotation_mode='anchor')
         ax.set_xlim(.5, len(selected_methods) + .5)
@@ -316,7 +319,7 @@ def plot_results(output, plot_options=None):
                     selected = [r for r in rows if [r['n_actions'], r['n_contexts']] in dims and r['epsilon'] == epsilon and r['mode'] in plot_regimes]
                     name = ('E1_focus' if focus else 'E1_all') + suffix
                     nr, nc = (1, len(plot_regimes)) if focus else (len(plot_regimes), len(dims))
-                    fig, axes = plt.subplots(nr, nc, figsize=(14 * nc, 11 * nr), squeeze=False)
+                    fig, axes = plt.subplots(nr, nc, figsize=(15 * nc, 12 * nr), squeeze=False)
                     for ri, regime in enumerate(plot_regimes):
                         for ci, (A, Z) in enumerate(dims):
                             ax = axes[0, ri] if focus else axes[ri, ci]
@@ -332,7 +335,7 @@ def plot_results(output, plot_options=None):
                     _set_limits(list(axes.flat), selected, 'cumulative_pseudo_regret')
                     if not focus:
                         fig.supxlabel('Algorithm', fontsize=size * 1.15, y=.025)
-                    fig.subplots_adjust(bottom=.30 if focus else .13, top=.9, wspace=.22, hspace=.82)
+                    fig.subplots_adjust(bottom=.37 if focus else .15, top=.9, wspace=.22, hspace=1.05)
                     modes_text = ', '.join(MODE_NAMES.get(mode, mode).lower() for mode in plot_regimes)
                     finish(fig, name, 'E1: fixed transition mechanism; ' + modes_text + '. Each dot is one available trajectory seed.')
         elif cfg['experiment'] == 'random':
@@ -354,30 +357,43 @@ def plot_results(output, plot_options=None):
                     if len(panels) > 1:
                         ax.set_title(heading, fontsize=size * 1.25, pad=22)
                 _set_limits(list(axes.flat), [r for _, group in panels for r in group], 'normalized_pseudo_regret')
-                fig.subplots_adjust(left=.085, right=.99, bottom=.33, top=.9, wspace=.12)
-                finish(fig, name, caption + ' Regret is divided by each instance’s expected uniform-policy regret. Dashed red lines span each panel at the CTsallis-INF median.')
+                fig.subplots_adjust(left=.085, right=.99, bottom=.38, top=.9, wspace=.12)
+                finish(fig, name, caption + ' Regret is divided by each instance’s expected uniform-policy regret. The dashed guide marks the CTsallis-INF FRV median at τ=0.0001.')
         elif cfg['experiment'] == 'transpose':
             orientations = [o for o in ('vertex', 'edge') if any(str(r.get('orientation', '')).removesuffix('_actions') == o for r in rows)]
             sizes = sorted({int(r['n']) for r in rows if r.get('n') is not None})
             if not orientations or not sizes:
                 raise ValueError('Transpose instance metadata requires orientation and n')
-            name = f'Transpose_boxplots_t{checkpoint}'
-            fig, axes = plt.subplots(len(orientations), len(sizes), figsize=(9 * len(sizes), 7.8 * len(orientations)), squeeze=False)
-            for ri, orientation in enumerate(orientations):
-                for ci, n in enumerate(sizes):
-                    selected = [r for r in rows if str(r.get('orientation', '')).removesuffix('_actions') == orientation and r['n'] == n]
-                    ax = axes[ri, ci]
-                    algorithm_panel(ax, selected, name, f'{orientation}/n{n}', dash='left', multiline=True)
-                    ratio = next((r.get('nominal_complexity_ratio', None) or r.get('nominal_ratio', None) for r in selected
-                                  if r.get('nominal_complexity_ratio') is not None or r.get('nominal_ratio') is not None), None)
-                    if ratio is None and selected:
-                        sa, sz = selected[0]['action_complexity'], selected[0]['S_Z_ach']
-                        if _finite(sa) and _finite(sz) and sz > 0:
-                            ratio = sa / sz
-                    text = f'{ratio:.4g}' if _finite(ratio) else r'\mathrm{N/A}'
-                    ax.set_title(r'$S_A/S_Z^{\mathrm{ach}}=' + text + '$', fontsize=size * 1.12, pad=20)
-            fig.subplots_adjust(left=.07, right=.985, bottom=.10, top=.90, wspace=.27, hspace=.55)
-            finish(fig, name, 'Complete-graph incidence construction in two orientations. Panel headings give the attainable-complexity ratio; each dashed red median extends left from CTsallis-INF.')
+            for focus in (False, True):
+                subset = ([m for m in methods if m.startswith(('CTsallis-', 'smooth_', 'frv_'))]
+                          if focus else methods)
+                if not subset or (focus and subset == methods):
+                    continue
+                tag = 'focus' if focus else 'boxplots'
+                name = f'Transpose_{tag}_t{checkpoint}'
+                width = 11 if focus else 14
+                fig, axes = plt.subplots(len(orientations), len(sizes),
+                                         figsize=(width*len(sizes), 11*len(orientations)), squeeze=False)
+                for ri, orientation in enumerate(orientations):
+                    for ci, n in enumerate(sizes):
+                        selected = [r for r in rows if r['algorithm'] in subset and
+                                    str(r.get('orientation', '')).removesuffix('_actions') == orientation
+                                    and r['n'] == n]
+                        ax = axes[ri, ci]
+                        algorithm_panel(ax, selected, name, f'{orientation}/n{n}', panel_methods=subset)
+                        ratio = next((r.get('nominal_complexity_ratio', None) or r.get('nominal_ratio', None)
+                                      for r in selected if r.get('nominal_complexity_ratio') is not None
+                                      or r.get('nominal_ratio') is not None), None)
+                        if ratio is None and selected:
+                            sa, sz = selected[0]['action_complexity'], selected[0]['S_Z_ach']
+                            if _finite(sa) and _finite(sz) and sz > 0:
+                                ratio = sa / sz
+                        text = f'{ratio:.4g}' if _finite(ratio) else r'\mathrm{N/A}'
+                        ax.set_title(f'{orientation.capitalize()} actions, n={n}'+r'  $S_A/S_Z^{\mathrm{a}}='+text+'$',
+                                     fontsize=size, pad=18)
+                        ax.set_xlabel('')
+                fig.subplots_adjust(left=.055, right=.985, bottom=.26, top=.94, wspace=.28, hspace=.82)
+                finish(fig, name, 'Complete graphs with vertex or edge actions. Dashed guides mark CTsallis-INF FRV at τ=0.0001.')
         elif cfg['experiment'] == 'online':
             dimensions, regimes = cfg['dimensions'], cfg['modes']
             counts = sorted(set(cfg['initial_pairs']))
@@ -399,6 +415,13 @@ def plot_results(output, plot_options=None):
                             for method, offset in zip(methods, offsets):
                                 draw_box(ax, [r for r in group if r['algorithm'] == method], x + offset,
                                          method, width, 'cumulative_pseudo_regret', (name, ri, ci, condition, method), size=size)
+                            reference = _values([r for r in group if r['algorithm']==INF], 'cumulative_pseudo_regret')
+                            if reference:
+                                median = float(np.median(reference))
+                                ax.plot([x-.47, x+.47], [median, median], **GUIDE)
+                                medians.append(dict(figure=name, panel=f'{regime}/A{A}/Z{Z}/{condition}',
+                                                     algorithm=INF, median=median, n=len(reference),
+                                                     direction='condition', metric='cumulative_pseudo_regret'))
                             record_panel(group, name, f'{regime}/A{A}/Z{Z}/{condition}', 'cumulative_pseudo_regret', methods)
                         ax.set_xticks(range(1, len(conditions) + 1), labels)
                         ax.set_xlim(.45, len(conditions) + .55)
@@ -409,15 +432,15 @@ def plot_results(output, plot_options=None):
                 _set_limits(list(axes.flat), selected_all, 'cumulative_pseudo_regret')
                 fig.supylabel('Cumulative pseudo-regret', fontsize=size * 1.5, x=.008)
                 fig.supxlabel('Mechanism supplied to learner', fontsize=size * 1.4, y=.018)
-                handles = [Patch(facecolor=COLORS.get(m, '#555555'), alpha=.45, label=_label(m, selected_all)) for m in methods]
+                handles = [Patch(facecolor=COLORS.get(m, '#555555'), alpha=.45, label=_label(m, selected_all), hatch='///' if m.startswith('frv_') else None) for m in methods]
                 fig.legend(handles=handles, loc='upper center', bbox_to_anchor=(.5, .995), ncol=4, fontsize=size, frameon=False)
                 fig.subplots_adjust(left=.075, right=.992, bottom=.18, top=.76, wspace=.32, hspace=.85)
                 finish(fig, name, 'True M and online estimates initialized from uniform-action calibration samples; all conditions use the same true environment for evaluation. The shared legend identifies all methods.')
         elif cfg['experiment'] == 'star':
             name = f'STAR_main_log_t{checkpoint}'
-            fig, ax = plt.subplots(figsize=(20, 11))
+            fig, ax = plt.subplots(figsize=(22, 12))
             algorithm_panel(ax, rows, name, 'STAR full mediator', log=True)
-            fig.subplots_adjust(left=.10, right=.99, top=.98, bottom=.34)
+            fig.subplots_adjust(left=.10, right=.99, top=.98, bottom=.42)
             finish(fig, name, 'Stationary empirical Project STAR benchmark using the complete five-category mediator. The shared vertical axis is logarithmic; regret uses actual empirical action means. Zero endpoints, if any, are annotated and exported without adding an artificial positive value.')
         else:
             raise ValueError('Unknown plotting experiment: ' + cfg['experiment'])
@@ -438,6 +461,10 @@ def plot_results(output, plot_options=None):
             'All available finite endpoints are shown individually. Missing runs are never imputed. '
             '* denotes a failed missing endpoint; N/A denotes a structural applicability restriction. '
             'Annotations are positioned in axes coordinates and do not inflate the data limits.</p>']
+    if medians:
+        page.append('<p>Dashed lines give the sample median of CTsallis-INF FRV at τ=0.0001. '
+                    'Online panels use one guide for each mechanism condition. '
+                    '<a href="dashed_medians.csv">Guide values</a>.</p>')
     if cfg['experiment'] == 'random':
         page.append('<p>The full stationary and switching panels can contain different environment cohorts. '
                     'The separate matched comparison retains graph–method–seed pairs with both checkpoints available. '

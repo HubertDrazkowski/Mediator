@@ -48,13 +48,13 @@ class PaperPanelSelectionTests(unittest.TestCase):
             full = [r for r in exported if r['figure'] == 'E1_all']
             self.assertEqual({r['mode'] for r in focus}, set(regimes[:2]))
             self.assertEqual({r['mode'] for r in full}, set(regimes))
-            self.assertEqual(len(focus), 600)
-            self.assertEqual(len(full), 900)
-        self.assertEqual(snapshots['E1_focus'], dict(panels=2, boxes=20, points=600,
+            self.assertEqual(len(focus), 780)
+            self.assertEqual(len(full), 1170)
+        self.assertEqual(snapshots['E1_focus'], dict(panels=2, boxes=26, points=780,
             titles=['Stationary', 'Deterministic switching']))
         self.assertEqual(snapshots['E1_all']['panels'], 3)
-        self.assertEqual(snapshots['E1_all']['boxes'], 30)
-        self.assertEqual(snapshots['E1_all']['points'], 900)
+        self.assertEqual(snapshots['E1_all']['boxes'], 39)
+        self.assertEqual(snapshots['E1_all']['points'], 1170)
 
 
 if __name__ == '__main__':

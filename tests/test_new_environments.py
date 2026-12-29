@@ -1,9 +1,7 @@
 """Generator semantics and frozen-paper input fingerprints, without saved datasets.
 
-The four fingerprints were independently checked against all historical NPZ
-inputs: 90 E1 schedules, six transpose settings, 70 stationary random graphs
-and their 30 hash-selected switching counterparts. Tests regenerate only
-environments, never learner trajectories.
+Check 90 E1 schedules, six complete-graph settings, 70 stationary random
+instances and the same 70 graphs under switching.
 """
 import hashlib
 from contextlib import redirect_stdout
@@ -114,15 +112,15 @@ class RandomExtensionTests(unittest.TestCase):
         self.assertEqual(input_fingerprint(self.stationary),
                          '7dd6c1bd9079b32c70ba69bcefee5f19e84bd7348266c9461828e53e5413d3e0')
 
-    def test_hash_selected_switching_inputs_and_paired_rng_identifiers(self):
-        self.assertEqual(len(self.switching), 30)
+    def test_switching_inputs_and_paired_rng_identifiers(self):
+        self.assertEqual(len(self.switching), 70)
         self.assertEqual(input_fingerprint(self.switching),
-                         'a92fdcd4cb96948067c86dbfa230275c4530cdc83de48319af924b85de52ba33')
+                         '06347663dac39d3e397436ff7939b5fb30d25495976675f13766c45e08286371')
         by_id = {v['scenario_id']: v for v in self.stationary}
         rank = lambda sid: hashlib.sha256(f'2026092401|{sid}'.encode()).hexdigest()
-        selected = sorted(by_id, key=rank)[:30]
+        selected = sorted(by_id, key=rank)
         self.assertEqual([v['metadata']['rng_scenario_id'] for v in self.switching], selected)
-        self.assertEqual(sum(v['metadata']['matched_switching'] for v in self.stationary), 30)
+        self.assertEqual(sum(v['metadata']['matched_switching'] for v in self.stationary), 70)
         self.assertFalse(set(by_id) & {v['scenario_id'] for v in self.switching})
         for instance in self.switching:
             metadata = instance['metadata']
@@ -176,7 +174,8 @@ class PlanIntegrationTests(unittest.TestCase):
                 self.assertEqual(task['seed'], metadata['trajectory_seed'])
 
     def test_switching_has_distinct_storage_identity_and_paired_rng_identity(self):
-        config = configuration.load_config('configs/random.json')
+        config = configuration.load_config('configs/e1.json')
+        config.update(experiment='random', seeds=[8201], random={})
         config.update(horizon=9, checkpoints=[9], algorithms=['CTsallis-Action'])
         config['random'].update(n_graphs=2, extension_n_graphs=0, switching_count=1,
                                 dimensions=[[3, 4]], joint_diagnostics=False)

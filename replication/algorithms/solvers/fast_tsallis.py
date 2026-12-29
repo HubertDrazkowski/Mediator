@@ -154,7 +154,7 @@ class _FastMixin:
     def probabilities(self, t):
         self._round(t)
         costs = self.M.T@self.G
-        costs = (costs-costs.min())/self._coefficient(t)
+        costs = self._normalized_costs(costs, t)
         if self.n_actions == 1:
             return np.ones(1)
         methods = []

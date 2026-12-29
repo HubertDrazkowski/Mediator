@@ -25,7 +25,7 @@ from .mechanism import Mechanism
 from .base import IncompatibleMechanismError, NumericalSolverError
 from .base.tsallis import bonuses, convex_gap_certificate, half_tsallis, loss_estimate
 from .base.exp4mf import mechanism_capacity
-from .solvers.fast_solver import CandidateFailure, ContextNewton, MinimumNewton
+from .solvers.fast_solver import CandidateFailure, ContextNewton
 from .solvers.fast_tsallis import _DirectConic
 
 CORE = previous.CORE
@@ -45,7 +45,7 @@ default_specs = algorithm_specs
 def resolve_spec(specification):
     spec = previous.resolve_spec(specification)
     if spec["id"] not in ALGORITHM_IDS:
-        raise ValueError("Online study supports only its six declared methods")
+        raise ValueError("Online study supports only its declared methods")
     return spec
 
 
@@ -76,15 +76,6 @@ def _refresh_holder(holder, mechanism):
         holder._context_newton.M = reachable
     if getattr(holder, "_fast_newton", None) is not None:
         holder._fast_newton.M, holder._fast_newton.h = reachable, entropy
-    dual = getattr(holder, "_noalpha", None)
-    if dual is not None:
-        dual.M, dual.reachable, dual.h = holder.M, reachable, entropy
-        dual.context.M = reachable
-        dual.smooth.M, dual.smooth.h = reachable, entropy
-        dual.context_learner.M = holder.M
-        dual.context_learner.mechanism = mechanism
-        dual.context_learner._problem = None
-        dual.context_conic = None
 
 
 class _OnlineBase:
@@ -302,56 +293,31 @@ class OnlineCausal(_OnlineBase):
             holder._last = dict(solver="scalar KKT on cumulative action costs", main_coefficient_c=holder.c,
                                 half_tsallis_dual=holder._dual)
             return p
-        costs = (self.L - self.L.min()) / holder._coefficient(t)
+        costs = holder._normalized_costs(self.L, t)
         weight, iterations = 0., 0
         try:
-            if holder.geometry == "context":
-                try:
-                    p, iterations = holder._context_newton.solve(costs)
-                except (CandidateFailure, FloatingPointError, ValueError, np.linalg.LinAlgError):
-                    refinement = ContextNewton(holder.M, beta=holder.context_bonus_scale,
-                        tolerance=min(1e-8, holder.fast_gap_tolerance/20), max_iterations=500)
-                    refinement.warm = holder._context_newton.warm.copy()
-                    p, iterations = refinement.solve(costs)
-                method = "context_newton"
-                auxiliary = None
-            elif holder.lambda_alpha == 0:
-                p, certificate = holder._noalpha.solve(costs)
-                weight = certificate["certificate_action_weight"]
-                auxiliary = certificate["normalized_global_gap_bound"]
-                iterations = certificate.get("noalpha_dual_iterations", 0)
-                method = "noalpha_dual"
-            else:
-                if holder._fast_newton is None:
-                    holder._fast_newton = MinimumNewton(holder.M, lam=holder.lambda_alpha, alpha=holder.alpha,
-                        context_scale=holder.context_bonus_scale, tolerance=holder.fast_gap_tolerance/2)
-                before = holder._fast_newton.total_iterations
-                p, certificate = holder._fast_newton.solve(costs)
-                iterations = holder._fast_newton.total_iterations - before
-                weight = certificate["certificate_action_weight"]
-                auxiliary = certificate["normalized_global_gap_bound"]
-                method = "minimum_newton"
+            try:
+                p, iterations = holder._context_newton.solve(costs)
+            except (CandidateFailure, FloatingPointError, ValueError, np.linalg.LinAlgError):
+                refinement = ContextNewton(holder.M, beta=holder.context_bonus_scale,
+                    tolerance=min(1e-8, holder.fast_gap_tolerance/20), max_iterations=500)
+                refinement.warm = holder._context_newton.warm.copy()
+                p, iterations = refinement.solve(costs)
+            method = "context_newton"
+            auxiliary = None
             p, gap = self._checked_candidate(p, costs, weight, auxiliary)
         except (CandidateFailure, NumericalSolverError, FloatingPointError, ValueError, np.linalg.LinAlgError) as error:
             self._online_solver_failures.increment("newton")
             p, gap, weight, iterations, method = self._conic_fallback(costs)
         self._online_solver_counts.increment(method)
         self._maximum_gap = max(self._maximum_gap, gap)
-        if holder.geometry == "context":
-            holder._context_newton.warm = p.copy()
-        elif holder.lambda_alpha == 0:
-            holder._noalpha.warm, holder._noalpha.weight = p.copy(), weight
-            holder._noalpha.context.warm = p.copy()
-        elif holder._fast_newton is not None:
-            holder._fast_newton.warm, holder._fast_newton.weight = p.copy(), weight
+        holder._context_newton.warm = p.copy()
         holder._last = dict(solver="online_certified_" + method, solver_status="certified",
             normalized_global_gap_bound=gap, maximum_certified_normalized_gap=self._maximum_gap,
             unnormalized_global_gap_bound=gap * holder._coefficient(t), solver_iterations=int(iterations),
             fast_solver_counts=dict(self._online_solver_counts), fast_solver_fallbacks=dict(self._online_solver_failures),
             minimum_action_probability=float(p.min()), minimum_reachable_context_probability=float((holder._reachable_M @ p).min()),
             context_bonus_scale=holder.context_bonus_scale, **bonuses(holder.M, p, getattr(holder, "alpha", 2/3)))
-        if holder.geometry == "minimum":
-            holder._last.update(action_branch_weight=weight, context_branch_weight=1-weight, jensen_action_weight=weight)
         return p
 
     def diagnostics(self):

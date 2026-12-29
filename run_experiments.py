@@ -1,6 +1,6 @@
-"""Edit the settings below and Run in PyCharm, or use command-line options."""
+"""Run one experiment from configs/e1.json or configs/online.json."""
 # Choose exactly one experiment. Edit its JSON file to change parameters.
-EXPERIMENT = 'e1'             # 'e1', 'transpose', 'random', 'online', or 'star'
+EXPERIMENT = 'e1'             # 'e1' or 'online'
 ACTION = 'run'                 # 'prepare', 'run', or 'plot'
 SMOKE = False                 # True: separate 200-round pipeline check
 JOBS = None                   # None: use the config; e.g. 4 parallel workers

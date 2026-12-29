@@ -1,8 +1,6 @@
 """Explicit native objectives with independently specified c and RV cutoff.
 
-No alpha is silently added to Action or raw Context. This module implements
-the native-objective fairness option; exact geometry ablations must receive
-separate labels and definitions rather than reusing the historical names.
+The paper ablations use A and the centered mediator objective J_M.
 """
 from __future__ import annotations
 
@@ -10,7 +8,7 @@ import math
 
 
 from .base.tsallis import TsallisINF, CTsallisAction, half_tsallis
-from .solvers.fast_tsallis import FastContext, FastJensen
+from .solvers.fast_tsallis import FastContext
 
 
 class CalibratedINF(TsallisINF):
@@ -35,6 +33,17 @@ class CalibratedAction(CTsallisAction):
 
 
 class CalibratedContext(FastContext):
+    """Reuse the raw entropy solver with the affine cost of Jensen centering."""
+    def _normalized_costs(self, costs, t):
+        normalized = super()._normalized_costs(costs, t)
+        # For identical column entropies the shift vanishes. The online
+        # adapter recomputes _fast_h whenever the current matrix changes.
+        # E1 columns are permutations. Ignore numerical summation noise
+        # in their common additive constant.
+        if self._fast_h.max()-self._fast_h.min() < 1e-12:
+            return normalized
+        return normalized + self.context_bonus_scale * (self._fast_h - self._fast_h.min())
+
     def __init__(self,*args,c=1.,**kwargs):
         self.c=float(c)
         super().__init__(*args,**kwargs)
@@ -52,16 +61,4 @@ def instantiate(spec,mechanism,horizon,rng):
         if rho!=0: raise ValueError('Native standalone objectives exclude alpha')
         cls={'Tsallis-INF':CalibratedINF,'CTsallis-Action':CalibratedAction,'CTsallis-Context':CalibratedContext}[method]
         return cls(mechanism,horizon,rng,c=c,**options)
-    a,z=mechanism.n_actions,mechanism.n_contexts
-    alpha=spec['alpha']
-    diameter=math.expm1((1-alpha)*math.log(a))/(alpha*(1-alpha)) if a>1 else 0.
-    calibrated=min(math.sqrt(a**alpha/diameter),(math.sqrt(z)-1)/diameter) if diameter>0 else 0.
-    options.update(alpha=alpha,regularizer_scale=c/2,lambda_alpha=(2*rho/c)*calibrated)
-    if method=='CTsallis-Jensen':
-        if rho<=0: raise ValueError('Use the explicitly labelled rho0 method')
-        return FastJensen(mechanism,horizon,rng,**options)
-    if method=='CTsallis-Jensen-rho0':
-        if rho!=0: raise ValueError('The rho0 ablation must have exactly zero alpha coefficient')
-        from .noalpha_solver import FastNoAlphaJensen
-        return FastNoAlphaJensen(mechanism,horizon,rng,**options)
-    raise ValueError('Unknown method: '+method)
+    raise ValueError("Unknown algorithm: "+method)
